@@ -1,0 +1,28 @@
+name: Publish RolikKit archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.release-parts/rolikkit/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify ZIP
+        run: |
+          cat .release-parts/rolikkit/part-{001,002,003,004,005} > /tmp/RolikKit.zip
+          echo 'edcd9569a8fe327b736d79b1be2b0e396d55cd97e1d36f2aa56f2dfd6b10345b  /tmp/RolikKit.zip' | sha256sum --check
+          unzip -tq /tmp/RolikKit.zip
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view rolikkit-v1.0 >/dev/null 2>&1; then
+            gh release upload rolikkit-v1.0 /tmp/RolikKit.zip --clobber
+          else
+            gh release create rolikkit-v1.0 /tmp/RolikKit.zip --target "$GITHUB_SHA" --title "RolikKit" --notes "ZIP archive of the RolikKit project. Original code license is included in the archive."
+          fi
